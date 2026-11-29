@@ -1,0 +1,11 @@
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+*.log
+config/config.local.php
+tests
+DEPLOYMENT.md
+render.yaml
+vercel.json

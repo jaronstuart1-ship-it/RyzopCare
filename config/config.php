@@ -4,6 +4,7 @@
 return [
     'db' => [
         'host'    => getenv('RYZOP_DB_HOST') ?: '127.0.0.1',
+        'port'    => getenv('RYZOP_DB_PORT') ?: '3306',
         'name'    => getenv('RYZOP_DB_NAME') ?: 'ryzop_care',
         'user'    => getenv('RYZOP_DB_USER') ?: 'root',
         'pass'    => getenv('RYZOP_DB_PASS') ?: '',

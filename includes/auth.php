@@ -6,6 +6,12 @@ const REMEMBER_COOKIE = 'ryzop_remember';
 
 function config(): array { return app_config(); }
 
+function request_is_https(): bool
+{
+    $forwardedProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''), 2)[0]));
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $forwardedProto === 'https';
+}
+
 function csrf_valid_header(): bool
 {
     $h = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
@@ -15,7 +21,7 @@ function csrf_valid_header(): bool
 function start_secure_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) return;
-    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $https = request_is_https();
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     session_name('RYZOPSESSID');
@@ -109,7 +115,7 @@ function set_remember_cookie(int $userId): void
     $st->execute([$userId, $selector, hash('sha256', $validator), date('Y-m-d H:i:s', $expires)]);
     setcookie(REMEMBER_COOKIE, "$selector:$validator", [
         'expires' => $expires, 'path' => '/', 'httponly' => true,
-        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Lax',
+        'secure' => request_is_https(), 'samesite' => 'Lax',
     ]);
 }
 
