@@ -20,7 +20,7 @@ if (mb_strlen($message) > 2000) json_out(['error' => 'Message is too long (max 2
 
 try {
     $pdo = db();
-    $st = $pdo->prepare("SELECT COUNT(*) FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=? AND m.role='user' AND m.created_at>(NOW()-INTERVAL 1 MINUTE)");
+    $st = $pdo->prepare("SELECT COUNT(*) FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE c.user_id=? AND m.role='user' AND m.created_at > CURRENT_TIMESTAMP - INTERVAL '1 minute'");
     $st->execute([$userId]);
     if ((int)$st->fetchColumn() >= 12) json_out(['error' => 'Please wait a moment before sending another message.'], 429);
 
@@ -31,8 +31,9 @@ try {
         if (!$conv) json_out(['error' => 'Conversation not found.'], 404);
     } else {
         $title = mb_substr($message, 0, 50) . (mb_strlen($message) > 50 ? '…' : '');
-        $pdo->prepare('INSERT INTO conversations(user_id, title) VALUES(?, ?)')->execute([$userId, $title]);
-        $conv = ['id' => (int)$pdo->lastInsertId(), 'risk_level' => 'low'];
+        $st = $pdo->prepare('INSERT INTO conversations(user_id, title) VALUES(?, ?) RETURNING id');
+        $st->execute([$userId, $title]);
+        $conv = ['id' => (int)$st->fetchColumn(), 'risk_level' => 'low'];
     }
     $convId = (int)$conv['id'];
 
@@ -50,9 +51,12 @@ try {
     $hasIntentCol = rc_messages_has_intent();
 
     // Store the user message, then the assistant reply.
-    if ($hasIntentCol) $pdo->prepare("INSERT INTO messages(conversation_id, role, content, risk_level, intent) VALUES(?, 'user', ?, ?, ?)")->execute([$convId, $message, $risk['level'], $intentType]);
-    else $pdo->prepare("INSERT INTO messages(conversation_id, role, content, risk_level) VALUES(?, 'user', ?, ?)")->execute([$convId, $message, $risk['level']]);
-    $userMessageId = (int)$pdo->lastInsertId();
+    if ($hasIntentCol) $st = $pdo->prepare("INSERT INTO messages(conversation_id, role, content, risk_level, intent) VALUES(?, 'user', ?, ?, ?) RETURNING id");
+    else $st = $pdo->prepare("INSERT INTO messages(conversation_id, role, content, risk_level) VALUES(?, 'user', ?, ?) RETURNING id");
+    $st->execute($hasIntentCol
+        ? [$convId, $message, $risk['level'], $intentType]
+        : [$convId, $message, $risk['level']]);
+    $userMessageId = (int)$st->fetchColumn();
 
     $overall = higher_risk($conv['risk_level'], $risk['level']);
     $pdo->prepare('UPDATE conversations SET risk_level=? WHERE id=?')->execute([$overall, $convId]);
@@ -84,5 +88,7 @@ try {
 }
 
 function rc_messages_has_intent(): bool {
-    try { return (bool)db()->query("SHOW COLUMNS FROM messages LIKE 'intent'")->fetch(); } catch (Throwable $e) { return false; }
+    $st = db()->prepare("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'messages' AND column_name = 'intent'");
+    $st->execute();
+    return (bool)$st->fetchColumn();
 }

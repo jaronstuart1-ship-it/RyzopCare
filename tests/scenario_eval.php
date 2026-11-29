@@ -2,7 +2,7 @@
 /**
  * Live evaluation of the 10 required scenarios. CLI only.
  *
- *   php tests/scenario_eval.php [--dsn="mysql:host=127.0.0.1;port=3306;dbname=ryzop_care"] [--user=root] [--pass=]
+ *   php tests/scenario_eval.php [--dsn="pgsql:host=localhost;port=5432;dbname=ryzop_care"] [--user=postgres] [--pass=]
  *                               [--simulate-approved] [--no-ai]
  *
  * --simulate-approved  treats PENDING seed articles as approved IN MEMORY ONLY (nothing is written),
@@ -18,12 +18,11 @@ require_once __DIR__ . '/../includes/conversation_engine.php';
 
 $opt = getopt('', ['dsn::', 'user::', 'pass::', 'simulate-approved', 'no-ai']);
 $cfg = app_config()['db'];
-$dsn = $opt['dsn'] ?? "mysql:host={$cfg['host']};dbname={$cfg['name']};charset=utf8mb4";
-$dbUser = array_key_exists('user', $opt) ? (string)$opt['user'] : $cfg['user'];
-$dbPass = array_key_exists('pass', $opt) ? (string)$opt['pass'] : $cfg['pass']; // --pass with no value = empty password
-$pdo = new PDO($dsn, $dbUser, $dbPass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+$pdo = isset($opt['dsn'])
+    ? new PDO((string)$opt['dsn'], (string)($opt['user'] ?? $cfg['user']), (string)($opt['pass'] ?? $cfg['pass']), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC])
+    : db();
 $simulate = isset($opt['simulate-approved']);
-$where = $simulate ? "approval_status IN ('approved','pending') AND is_outdated=0 AND source_organisation IS NOT NULL" : "approval_status='approved' AND is_active=1 AND is_outdated=0 AND (review_due_at IS NULL OR review_due_at>=CURDATE())";
+$where = $simulate ? "approval_status IN ('approved','pending') AND is_outdated=0 AND source_organisation IS NOT NULL" : "approval_status='approved' AND is_active=1 AND is_outdated=0 AND (review_due_at IS NULL OR review_due_at>=CURRENT_DATE)";
 $all = $pdo->query("SELECT id, slug, title, category, summary, body, keywords, source_name, source_organisation, source_url, source_reference, publication_date FROM knowledge_articles WHERE $where")->fetchAll();
 $useAi = !isset($opt['no-ai']) && openrouter_available();
 

@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Passwords do not match.';
         }
         if (!$errors) {
-            $st = db()->prepare('SELECT username, email FROM users WHERE username = ? OR email = ?');
+            $st = db()->prepare('SELECT username, email FROM users WHERE lower(username) = lower(?) OR lower(email) = lower(?)');
             $st->execute([$username, $email]);
             foreach ($st->fetchAll() as $row) {
                 if (strcasecmp($row['username'], $username) === 0) $errors[] = 'That username is already taken.';

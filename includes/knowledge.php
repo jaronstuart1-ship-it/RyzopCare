@@ -15,7 +15,7 @@ function kh_visible_sql(string $alias = ''): string {
     $p = $alias !== '' ? $alias . '.' : '';
     $sql = "{$p}approval_status='approved' AND {$p}is_active=1";
     if (kh_has_column('is_outdated')) $sql .= " AND {$p}is_outdated=0";
-    if (kh_has_column('review_due_at')) $sql .= " AND ({$p}review_due_at IS NULL OR {$p}review_due_at >= CURDATE())";
+    if (kh_has_column('review_due_at')) $sql .= " AND ({$p}review_due_at IS NULL OR {$p}review_due_at >= CURRENT_DATE)";
     return $sql;
 }
 
@@ -23,7 +23,11 @@ function kh_visible_sql(string $alias = ''): string {
 function kh_has_column(string $column): bool {
     static $cols = null;
     if ($cols === null) {
-        try { $cols = array_column(db()->query('SHOW COLUMNS FROM knowledge_articles')->fetchAll(), 'Field'); }
+        try {
+            $st = db()->prepare("SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'knowledge_articles'");
+            $st->execute();
+            $cols = $st->fetchAll(PDO::FETCH_COLUMN);
+        }
         catch (Throwable $e) { $cols = []; }
     }
     return in_array($column, $cols, true);

@@ -1,14 +1,15 @@
 <?php
 // Ryzop Care - configuration. Keep this file out of version control.
-// Defaults match a standard XAMPP install; override with environment variables if needed.
+// PostgreSQL defaults are for local development; set DATABASE_URL for Neon/production.
 return [
     'db' => [
+        'url'     => getenv('DATABASE_URL') ?: '',
         'host'    => getenv('RYZOP_DB_HOST') ?: '127.0.0.1',
-        'port'    => getenv('RYZOP_DB_PORT') ?: '3306',
+        'port'    => getenv('RYZOP_DB_PORT') ?: '5432',
         'name'    => getenv('RYZOP_DB_NAME') ?: 'ryzop_care',
-        'user'    => getenv('RYZOP_DB_USER') ?: 'root',
+        'user'    => getenv('RYZOP_DB_USER') ?: 'postgres',
         'pass'    => getenv('RYZOP_DB_PASS') ?: '',
-        'charset' => 'utf8mb4',
+        'sslmode' => getenv('RYZOP_DB_SSLMODE') ?: 'prefer',
     ],
     // OpenRouter. Put the real key in config/config.local.php (see config.local.example.php)
     // or the OPENROUTER_API_KEY environment variable. Never commit it.

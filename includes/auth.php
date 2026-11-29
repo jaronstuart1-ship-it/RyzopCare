@@ -163,8 +163,8 @@ function too_many_attempts(string $identifier): bool
 {
     $a = config()['app'];
     $st = db()->prepare('SELECT COUNT(*) FROM login_attempts WHERE ip_address = ? AND identifier = ?
-                         AND attempted_at > (NOW() - INTERVAL ' . (int)$a['lockout_minutes'] . ' MINUTE)');
-    $st->execute([$_SERVER['REMOTE_ADDR'] ?? '', $identifier]);
+                         AND attempted_at > CURRENT_TIMESTAMP - CAST(? AS INTEGER) * INTERVAL \'1 minute\'');
+    $st->execute([$_SERVER['REMOTE_ADDR'] ?? '', $identifier, $a['lockout_minutes']]);
     return (int)$st->fetchColumn() >= $a['max_login_attempts'];
 }
 function record_failed_attempt(string $identifier): void

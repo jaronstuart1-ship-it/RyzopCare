@@ -1,3 +1,4 @@
+-- MySQL/XAMPP schema only. Neon/Render deployments must use schema.postgres.sql.
 -- Ryzop Care rebuilt schema. Import into a NEW database for a fresh installation.
 CREATE DATABASE IF NOT EXISTS ryzop_care CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ryzop_care;

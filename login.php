@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (too_many_attempts(strtolower($identifier))) {
         $error = 'Too many failed attempts. Please wait ' . config()['app']['lockout_minutes'] . ' minutes and try again.';
     } else {
-        $st = db()->prepare('SELECT * FROM users WHERE username = ? OR email = ? LIMIT 1');
+        $st = db()->prepare('SELECT * FROM users WHERE lower(username) = lower(?) OR lower(email) = lower(?) LIMIT 1');
         $st->execute([$identifier, $identifier]);
         $user = $st->fetch();
 

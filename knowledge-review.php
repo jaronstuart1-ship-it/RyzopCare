@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && $migrated) {
  if ($action==='flag_outdated' || $action==='clear_outdated') {
    // Flagging outdated immediately removes the article from users and AI. Clearing does NOT re-activate it.
    $flag=$action==='flag_outdated'?1:0;
-   db()->prepare('UPDATE knowledge_articles SET is_outdated=?, is_active=IF(?=1,0,is_active), approval_status=IF(?=1 AND approval_status=\'approved\',\'pending\',approval_status), review_notes=CONCAT(COALESCE(review_notes,\'\'),?) WHERE id=?')
+   db()->prepare('UPDATE knowledge_articles SET is_outdated=?, is_active=CASE WHEN ?=1 THEN 0 ELSE is_active END, approval_status=CASE WHEN ?=1 AND approval_status=\'approved\' THEN \'pending\' ELSE approval_status END, review_notes=CONCAT(COALESCE(review_notes,\'\'),?) WHERE id=?')
      ->execute([$flag,$flag,$flag,"\n[".date('Y-m-d').' '.$user['username'].'] '.($flag?'Flagged as outdated':'Outdated flag cleared').($notes!==''?': '.$notes:''),$id]);
    flash('success',$flag?'Article flagged as outdated and withdrawn pending review.':'Outdated flag cleared. Approve the article again to re-activate it.'); redirect('knowledge-review.php');
  }
@@ -50,14 +50,14 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && $migrated) {
  $status=$action==='approve'?'approved':($action==='reject'?'rejected':'pending');$active=$status==='approved'?1:0;
  // Approved content gets a review date (default 12 months) so it cannot silently go stale.
  $dueDate=$status==='approved'?($due!==''?$due:date('Y-m-d',strtotime('+12 months'))):($due!==''?$due:null);
- db()->prepare('UPDATE knowledge_articles SET approval_status=?,is_active=?,is_outdated=IF(?=\'approved\',0,is_outdated),reviewed_by=?,reviewed_at=NOW(),review_notes=?,review_due_at=? WHERE id=?')
+ db()->prepare('UPDATE knowledge_articles SET approval_status=?,is_active=?,is_outdated=CASE WHEN ?=\'approved\' THEN 0 ELSE is_outdated END,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,review_notes=?,review_due_at=? WHERE id=?')
    ->execute([$status,$active,$status,$user['id'],$notes,$dueDate,$id]);
  flash('success','Knowledge article review saved.');redirect('knowledge-review.php');
 }
 
 $referrals=db()->query("SELECT r.id,r.risk_level,r.reason,r.status,r.created_at,m.content,u.username FROM referrals r JOIN messages m ON m.id=r.user_message_id JOIN conversations c ON c.id=r.conversation_id JOIN users u ON u.id=c.user_id ORDER BY r.created_at DESC LIMIT 100")->fetchAll();
-$rows=db()->query("SELECT k.*,u.username AS reviewer FROM knowledge_articles k LEFT JOIN users u ON u.id=k.reviewed_by ORDER BY FIELD(k.approval_status,'pending','approved','rejected'),k.updated_at DESC")->fetchAll();
-$sources=[]; try { $sources=db()->query("SELECT * FROM knowledge_sources ORDER BY FIELD(status,'unavailable','requires_review','summarised'), organisation")->fetchAll(); } catch(Throwable $ignore) {}
+$rows=db()->query("SELECT k.*,u.username AS reviewer FROM knowledge_articles k LEFT JOIN users u ON u.id=k.reviewed_by ORDER BY CASE k.approval_status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 WHEN 'rejected' THEN 3 ELSE 4 END,k.updated_at DESC")->fetchAll();
+$sources=[]; try { $sources=db()->query("SELECT * FROM knowledge_sources ORDER BY CASE status WHEN 'unavailable' THEN 1 WHEN 'requires_review' THEN 2 WHEN 'summarised' THEN 3 ELSE 4 END, organisation")->fetchAll(); } catch(Throwable $ignore) {}
 $pageTitle='Knowledge review';$activeNav='review';include __DIR__.'/includes/header.php';
 
 function article_form_fields(array $a = []): string {

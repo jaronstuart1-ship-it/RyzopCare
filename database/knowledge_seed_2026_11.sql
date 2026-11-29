@@ -1,4 +1,5 @@
 -- Ryzop Care Knowledge Hub seed, prepared 2026-11-27.
+-- MySQL/XAMPP only. For Neon, use knowledge_seed_postgres.sql.
 -- Run AFTER migrate_2026_11_ai_knowledge.sql (existing DB) or schema.sql (fresh install).
 --
 -- IMPORTANT

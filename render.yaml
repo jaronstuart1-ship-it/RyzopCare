@@ -1,24 +1,4 @@
 services:
-  - type: pserv
-    name: ryzop-mysql
-    runtime: docker
-    plan: 0.5c-512mb
-    dockerfilePath: ./docker/mysql/Dockerfile
-    dockerContext: .
-    disk:
-      name: mysql-data
-      mountPath: /var/lib/mysql
-      sizeGB: 10
-    envVars:
-      - key: MYSQL_DATABASE
-        value: ryzop_care
-      - key: MYSQL_USER
-        value: ryzop_app
-      - key: MYSQL_PASSWORD
-        generateValue: true
-      - key: MYSQL_ROOT_PASSWORD
-        generateValue: true
-
   - type: web
     name: ryzop-care
     runtime: docker
@@ -26,19 +6,8 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health.php
     envVars:
-      - key: RYZOP_DB_HOST
-        value: ryzop-mysql
-      - key: RYZOP_DB_PORT
-        value: "3306"
-      - key: RYZOP_DB_NAME
-        value: ryzop_care
-      - key: RYZOP_DB_USER
-        value: ryzop_app
-      - key: RYZOP_DB_PASS
-        fromService:
-          type: pserv
-          name: ryzop-mysql
-          envVarKey: MYSQL_PASSWORD
+      - key: DATABASE_URL
+        sync: false
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_MODEL
