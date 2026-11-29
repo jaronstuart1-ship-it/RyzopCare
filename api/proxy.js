@@ -24,7 +24,9 @@ module.exports = (req, res) => {
         backend = new URL(process.env.RENDER_BACKEND_URL);
     } catch {
         res.statusCode = 500;
-        res.end("RENDER_BACKEND_URL must be set to the Render service HTTPS URL.");
+        res.end(
+            "Vercel is missing RENDER_BACKEND_URL. Set it in Project Settings > Environment Variables to your Render web service URL, then redeploy.",
+        );
         return;
     }
 

@@ -22,8 +22,10 @@ The Render web service uses paid compute; check current Render pricing before de
 ## 3. Deploy the Vercel proxy
 
 1. Import the same repository as a Vercel project, keep the repository root as the **Root Directory**, and select the **Other** framework preset. No build command or output directory is needed. `.vercelignore` excludes PHP source files so Vercel routes requests to the proxy instead of serving source code.
-2. Add the environment variable `RENDER_BACKEND_URL` with the Render web service's origin, for example `https://ryzop-care.onrender.com` (no path or trailing slash).
-3. Deploy. The [`vercel.json`](./vercel.json) rewrites all routes to [`api/proxy.js`](./api/proxy.js), which forwards requests and responses, including PHP sessions and form submissions.
+2. In **Project Settings → Environment Variables**, add `RENDER_BACKEND_URL` for the **Production** environment (and Preview too, if you use preview deployments). Its value must be the exact public URL shown on the Render web service page, with `https://` and no path or trailing slash. Do not use the Neon database URL.
+3. Save the variable and redeploy the Vercel project; changing an environment variable does not update an existing deployment. The [`vercel.json`](./vercel.json) rewrites all routes to [`api/proxy.js`](./api/proxy.js), which forwards requests and responses, including PHP sessions and form submissions.
+
+If the Vercel page says `Vercel is missing RENDER_BACKEND_URL`, add that variable and redeploy. If it says the Render backend is unavailable, verify the Render URL and that the Render web service is running.
 
 Vercel functions must allow up to 60 seconds for the proxy request. If Render assigns a different service hostname, use that exact origin in `RENDER_BACKEND_URL`.
 
