@@ -1,0 +1,2 @@
+# PHP executes on Render; never publish its source as static Vercel files.
+*.php

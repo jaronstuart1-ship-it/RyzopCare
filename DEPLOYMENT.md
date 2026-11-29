@@ -15,7 +15,7 @@ Render does not provide managed MySQL. This Blueprint runs a self-managed MySQL 
 
 ## 2. Deploy the Vercel proxy
 
-1. Import the same repository as a Vercel project and select the **Other** framework preset. No build command or output directory is needed.
+1. Import the same repository as a Vercel project, keep the repository root as the **Root Directory**, and select the **Other** framework preset. No build command or output directory is needed. `.vercelignore` excludes PHP source files so Vercel routes requests to the proxy instead of serving source code.
 2. Add the environment variable `RENDER_BACKEND_URL` with the Render web service's origin, for example `https://ryzop-care.onrender.com` (no path or trailing slash).
 3. Deploy. The [`vercel.json`](./vercel.json) rewrites all routes to [`api/proxy.js`](./api/proxy.js), which forwards requests and responses, including PHP sessions and form submissions.
 
